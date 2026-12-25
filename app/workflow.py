@@ -12,6 +12,7 @@ import hashlib
 import threading
 from datetime import datetime
 from enum import Enum
+import safepath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW_DIR = os.path.join(ROOT, "workflow")
@@ -160,7 +161,9 @@ class WorkflowStore:
         return os.path.join(self._dir, "counter.json")
 
     def versions_dir(self, stem):
-        return os.path.join(self._dir, "versions", stem)
+        safe = safepath.safe_name(stem, "图像名")
+        base = os.path.join(self._dir, "versions")
+        return safepath.contained(base, os.path.join(base, safe))
 
     def _last_hash(self):
         if not os.path.exists(self.events_path):
@@ -269,8 +272,8 @@ class WorkflowStore:
         return sorted(names, key=lambda x: int(x[1:-5]) if x[1:-5].isdigit() else -1)
 
     def load_version(self, stem, name):
-        name = os.path.basename(name)
-        path = os.path.join(self.versions_dir(stem), name)
+        vdir = self.versions_dir(stem)
+        path = safepath.safe_join(vdir, safepath.safe_name(name, "版本文件名"))
         if not os.path.exists(path):
             return None
         try:

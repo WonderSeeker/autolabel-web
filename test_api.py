@@ -4,10 +4,11 @@
 运行前确保服务已启动: python app/server.py 8765
 运行: python test_api.py
 """
+import os
 import json
 import urllib.request
 
-BASE = "http://127.0.0.1:8765"
+BASE = os.environ.get("AL_BASE", "http://127.0.0.1:8765").rstrip("/")
 PASS, FAIL = [], []
 
 

@@ -149,6 +149,26 @@
   </div>
 </div>
 
+<!-- 高置信直确 -->
+<div id="highConfirmModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>高置信直确</h3>
+    <div class="tip">将置信度达到阈值的待确认框直接确认并写入审核日志；仅初审员/管理员且图片处于初审中时生效。</div>
+    <label>置信度阈值（0~1）</label>
+    <input id="highConfirmThreshold" type="number" min="0" max="1" step="0.05" value="0.9">
+    <label>作用范围</label>
+    <select id="highConfirmScope">
+      <option value="all">当前项目所有初审中图片</option>
+      <option value="current">仅当前选中的图片</option>
+    </select>
+    <div class="modal-actions">
+      <button id="btnCancelHighConfirm">取消</button>
+      <button id="btnConfirmHighConfirm" class="primary">开始确认</button>
+    </div>
+    <div id="highConfirmResult" class="modal-error"></div>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand"><span class="logo">◎</span> 半自动图像标注系统 <span class="sub">Semi-Auto Annotation</span></div>
   <div class="stats" id="stats"></div>

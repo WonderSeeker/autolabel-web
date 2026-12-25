@@ -4,11 +4,12 @@
 覆盖：三角色登录、越权拒绝、初审→复核→定稿完整链路、审核记录哈希链完整性。
 运行: python test_workflow.py
 """
+import os
 import json
 import urllib.request
 import urllib.error
 
-BASE = "http://127.0.0.1:8765"
+BASE = os.environ.get("AL_BASE", "http://127.0.0.1:8765").rstrip("/")
 PASS, FAIL = [], []
 TEST_IMG = "sample_06.png"
 

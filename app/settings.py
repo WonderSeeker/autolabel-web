@@ -19,6 +19,8 @@ import shutil
 import threading
 from datetime import datetime
 
+import safepath
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(ROOT, "settings.json")
 MODELS_DIR = os.path.join(ROOT, "models")
@@ -239,7 +241,7 @@ def current_model():
 
 def save_model_file(filename, data_b64):
     import base64
-    filename = os.path.basename(filename or "model.pt")
+    filename = safepath.safe_name(filename or "model.pt", "模型文件名")
     if not filename.lower().endswith((".pt", ".onnx")):
         raise ValueError("仅支持 .pt / .onnx 模型文件")
     os.makedirs(MODELS_DIR, exist_ok=True)
@@ -261,8 +263,7 @@ def model_structure(model_id):
     if info is None:
         raise ValueError("找不到模型")
     path = info.get("path", "")
-    if not os.path.isabs(path):
-        path = os.path.join(ROOT, path)
+    path = safepath.contained(ROOT, path if os.path.isabs(path) else os.path.join(ROOT, path))
     if not os.path.exists(path):
         raise ValueError("模型文件不存在: %s" % path)
     import sys

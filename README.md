@@ -38,25 +38,30 @@ python app/server.py 8765
 ## 目录结构
 
 ```
-app/            Web 服务与后端（server / auth / detector / settings / store / workflow / projects）
+app/            Web 服务与后端（server / auth / detector / settings / store / workflow / projects / safepath）
 web/            原生前端页面与脚本（index / admin / settings）
 core/           Web 所需纯领域核心（标注模型、格式导入导出、视频抽帧、模型结构解析）
 utils/          原子写与文件系统辅助
+.github/workflows/ci.yml   GitHub Actions 持续集成
 images/ labels/ project.json   示例项目数据
 workflow/       用户、审计事件哈希链、版本快照与导入导出临时目录
 projects/       用户自建项目目录（运行时数据，不入库）
-test_*.py       三个仅用标准库的端到端测试脚本
+test_*.py       四个仅用标准库的端到端测试脚本
 ```
 
 ## 测试
 
-先启动服务，再分别执行（默认访问 8765；若使用其他端口，脚本内 `BASE` 常量可相应调整）：
+先启动服务，再分别执行（默认访问 `http://127.0.0.1:8765`；其他端口通过 `AL_BASE` 指定，`AL_ROOT` 可指定工程根目录）：
 
 ```bash
+export AL_BASE=http://127.0.0.1:8765
 python test_api.py        # 11 项：接口/自动标注/去重
+python test_security.py   # 16 项：路径穿越与上传边界
 python test_features.py   # 35 项：设置中心/导入导出/视频抽帧/改密
 python test_workflow.py   # 19 项：角色权限/工作流/哈希链/版本快照
 ```
+
+共 81 项检查。GitHub Actions 会在每次 `push` / `pull_request` 到 `main` 时自动执行编译检查与上述测试。
 
 ## 版本管理与迭代约定
 

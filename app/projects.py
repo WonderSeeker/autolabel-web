@@ -7,6 +7,7 @@
 import os
 import json
 import shutil
+import safepath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECTS_DIR = os.path.join(ROOT, "projects")
@@ -14,7 +15,10 @@ DEFAULT_CLASSES = ["circle", "square", "triangle"]
 
 
 def _root(name):
-    return ROOT if name == "demo" else os.path.join(PROJECTS_DIR, name)
+    if name == "demo":
+        return ROOT
+    safe = safepath.safe_name(name, "项目名")
+    return safepath.contained(PROJECTS_DIR, os.path.join(PROJECTS_DIR, safe))
 
 
 def exists(name):
@@ -41,8 +45,8 @@ def list_projects():
 
 
 def create(name, class_names=None):
-    name = (name or "").strip()
-    if not name or name == "demo" or "/" in name or "\\" in name or ".." in name:
+    name = safepath.safe_name(name, "项目名")
+    if name == "demo":
         raise ValueError("项目名非法或已存在")
     target = _root(name)
     if os.path.exists(target):
@@ -83,13 +87,11 @@ def workflow_dir(name):
 def save_upload(name, filename, data_b64):
     """把 base64 图片写入项目 images/，返回保存的文件名。"""
     import base64
-    filename = os.path.basename(filename or "image.png")
-    if not filename:
-        raise ValueError("文件名非法")
+    filename = safepath.safe_name(filename or "image.png", "文件名")
     stem, ext = os.path.splitext(filename)
     ext = ext.lower() if ext in (".png", ".jpg", ".jpeg", ".bmp", ".webp") else ".png"
     final = stem + ext
-    target = os.path.join(image_dir(name), final)
+    target = safepath.safe_join(image_dir(name), final)
     n = 1
     while os.path.exists(target):
         final = "%s_%d%s" % (stem, n, ext)

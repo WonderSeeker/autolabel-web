@@ -15,7 +15,8 @@ import base64
 import mimetypes
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
+import safepath
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(APP_DIR)
@@ -50,24 +51,25 @@ def _json_bytes(obj):
 
 # ── Web 闭环：导入 / 导出 / 视频抽帧 ─────────────────────
 def _decode_upload(filename, data_b64):
-    """把前端 base64 文件落到临时目录；zip 自动解压并阻止路径穿越。"""
-    filename = os.path.basename(filename or "upload.bin")
+    """把前端 base64 文件落到临时目录；zip 自动解压并阻止路径穿越与符号链接。"""
+    filename = safepath.safe_name(filename or "upload.bin", "上传文件名")
     raw = base64.b64decode(data_b64 or "")
     if not raw:
         raise ValueError("文件数据为空")
     folder = os.path.join(IMPORT_TMP_DIR, uuid.uuid4().hex)
     os.makedirs(folder, exist_ok=True)
-    target = os.path.join(folder, filename)
+    target = safepath.safe_join(folder, filename)
     with open(target, "wb") as f:
         f.write(raw)
     if not filename.lower().endswith(".zip"):
         return target
     with zipfile.ZipFile(target) as zf:
-        base = os.path.realpath(folder)
-        for member in zf.namelist():
-            dest = os.path.realpath(os.path.join(folder, member))
-            if dest != base and not dest.startswith(base + os.sep):
-                raise ValueError("压缩包包含非法路径")
+        for info in zf.infolist():
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                raise ValueError("压缩包包含符号链接")
+            parts = [p for p in info.filename.replace("\\", "/").split("/") if p and p != "."]
+            safepath.safe_join(folder, *parts)
         zf.extractall(folder)
     os.remove(target)
     return folder
@@ -261,7 +263,7 @@ def _do_export(data):
     if not fmt:
         raise ValueError("不支持的导出格式: %s" % key)
     relative = str(data.get("output_dir") or cfg.get("output_dir") or "exports")
-    out_dir = relative if os.path.isabs(relative) else os.path.join(ROOT, relative)
+    out_dir = safepath.contained(ROOT, relative if os.path.isabs(relative) else os.path.join(ROOT, relative))
     os.makedirs(out_dir, exist_ok=True)
     only_confirmed = bool(data.get("confirmed_only", cfg.get("confirmed_only", True)))
     approved_only = bool(data.get("approved_only", cfg.get("approved_only", False)))
@@ -380,7 +382,8 @@ class Handler(BaseHTTPRequestHandler):
                 name = qs.get("name", [""])[0]
                 return self._send(200, _json_bytes(store.load_label(name)))
             if path.startswith("/api/image/"):
-                return self._serve_file(store.image_path(path[len("/api/image/"):]))
+                name = safepath.safe_name(unquote(path[len("/api/image/"):]), "图片名")
+                return self._serve_file(store.image_path(name))
 
             # ---- 项目管理 ----
             if path == "/api/projects":
@@ -411,7 +414,7 @@ class Handler(BaseHTTPRequestHandler):
                 bundle_id = qs.get("id", [""])[0]
                 if not bundle_id or any(c not in "0123456789abcdef" for c in bundle_id.lower()):
                     return self._send(400, _json_bytes({"error": "无效的下载编号"}))
-                return self._serve_file(os.path.join(EXPORT_DIR, bundle_id + ".zip"))
+                return self._serve_file(safepath.safe_join(EXPORT_DIR, bundle_id + ".zip"))
             if path == "/admin.html" or path == "/settings.html":
                 return self._serve_file(os.path.join(WEB_DIR, path[1:]))
 
@@ -442,15 +445,18 @@ class Handler(BaseHTTPRequestHandler):
                     "chain": WF.verify_chain(),
                 }))
             if path == "/api/workflow/versions":
-                name = qs.get("name", [""])[0]
+                name = safepath.safe_name(qs.get("name", [""])[0], "图片名")
                 stem = os.path.splitext(name)[0]
                 return self._send(200, _json_bytes({"versions": WF.list_versions(stem)}))
 
             if path == "/" or path == "/index.html":
                 return self._serve_file(os.path.join(WEB_DIR, "index.html"))
             if path.startswith("/web/"):
-                return self._serve_file(os.path.join(WEB_DIR, path[len("/web/"):]))
+                rel = unquote(path[len("/web/"):])
+                return self._serve_file(safepath.safe_join(WEB_DIR, rel))
             return self._send(404, _json_bytes({"error": "not found"}))
+        except ValueError as e:
+            return self._send(400, _json_bytes({"error": str(e)}))
         except Exception as e:
             return self._send(500, _json_bytes({"error": str(e)}))
 
@@ -701,6 +707,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(code, _json_bytes(result))
 
             return self._send(404, _json_bytes({"error": "not found"}))
+        except ValueError as e:
+            return self._send(400, _json_bytes({"error": str(e)}))
         except Exception as e:
             return self._send(500, _json_bytes({"error": str(e)}))
 

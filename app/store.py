@@ -6,6 +6,7 @@
 import os
 import uuid
 import json
+import safepath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CURRENT = {"name": "demo"}
@@ -13,6 +14,7 @@ _CURRENT = {"name": "demo"}
 
 def set_project(name):
     import projects
+    safepath.safe_name(name, "项目名")
     if not projects.exists(name):
         raise ValueError("项目不存在: %s" % name)
     _CURRENT["name"] = name
@@ -53,11 +55,12 @@ def images():
 
 
 def label_path(name):
-    return os.path.join(_paths()[2], os.path.splitext(name)[0] + ".json")
+    stem = os.path.splitext(safepath.safe_name(name, "图片名"))[0]
+    return safepath.safe_join(_paths()[2], stem + ".json")
 
 
 def image_path(name):
-    return os.path.join(_paths()[1], name)
+    return safepath.safe_join(_paths()[1], safepath.safe_name(name, "图片名"))
 
 
 def empty_label(name):

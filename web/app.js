@@ -446,6 +446,32 @@
         toast("视频帧导入完成"); refreshAll();
       });
   }
+  function openHighConfirmModal() {
+    const def = (state.settings && state.settings.high_confidence_threshold) || 0.9;
+    $("highConfirmThreshold").value = String(def);
+    $("highConfirmScope").value = "all";
+    $("highConfirmScope").querySelector('option[value="current"]').disabled = !state.current;
+    $("highConfirmResult").textContent = "";
+    showModal("highConfirmModal");
+  }
+  function submitHighConfirm() {
+    const out = $("highConfirmResult");
+    const threshold = Number($("highConfirmThreshold").value);
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+      out.textContent = "阈值须为 0~1 之间的数字";
+      return;
+    }
+    out.textContent = "正在确认…";
+    const payload = { threshold: threshold };
+    if ($("highConfirmScope").value === "current" && state.current) payload.name = state.current;
+    post("/api/high_confirm", payload).then((r) => {
+      if (r.error) { out.textContent = r.error; return; }
+      const skipHint = r.skipped && r.skipped.length ? `，跳过 ${r.skipped.length} 张（阶段/权限限制）` : "";
+      out.textContent = `已确认 ${r.images} 张图 / ${r.confirmed_boxes} 个框（阈值 ${r.threshold}）${skipHint}`;
+      toast(`高置信直确：${r.images} 张图 / ${r.confirmed_boxes} 个框`);
+      refreshAll();
+    });
+  }
 
   // ── 事件绑定 ─────────────────────────────────────────
   function bind() {
@@ -480,7 +506,7 @@
     $("btnConfirmVideo").onclick = submitVideo;
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      ["projectModal", "importAnnModal", "exportAnnModal", "videoModal"].forEach((id) => {
+      ["projectModal", "importAnnModal", "exportAnnModal", "videoModal", "highConfirmModal"].forEach((id) => {
         if (!$(id).classList.contains("hidden")) hideModal(id);
       });
     });
@@ -492,19 +518,9 @@
       b.classList.add("active"); state.filter = b.dataset.filter; renderList();
     });
     $("sortSelect").onchange = (e) => { state.sort = e.target.value; renderList(); };
-    $("btnHighConfirm").onclick = () => {
-      const def = (state.settings && state.settings.high_confidence_threshold) || 0.9;
-      const input = prompt("确认置信度达到阈值的待确认框（仅初审中图片且需初审员/管理员权限）\n请输入阈值 0~1：", String(def));
-      if (input === null) return;
-      const threshold = Number(input);
-      if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) return toast("阈值须为 0~1 之间的数字");
-      post("/api/high_confirm", { threshold: threshold }).then((r) => {
-        if (r.error) return toast(r.error);
-        const skipHint = r.skipped && r.skipped.length ? `，跳过 ${r.skipped.length} 张（阶段/权限限制）` : "";
-        toast(`高置信直确：${r.images} 张图 / ${r.confirmed_boxes} 个框（阈值 ${r.threshold}）${skipHint}`);
-        refreshAll();
-      });
-    };
+    $("btnHighConfirm").onclick = openHighConfirmModal;
+    $("btnCancelHighConfirm").onclick = () => hideModal("highConfirmModal");
+    $("btnConfirmHighConfirm").onclick = submitHighConfirm;
     $("confRange").oninput = (e) => $("confVal").textContent = (+e.target.value).toFixed(2);
     $("iouRange").oninput = (e) => $("iouVal").textContent = (+e.target.value).toFixed(2);
     $("classSelect").onchange = (e) => {
