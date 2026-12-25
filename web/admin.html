@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>审阅中心 · 角色分权与审核流程</title>
+<link rel="stylesheet" href="/web/style.css">
+<style>
+.login-wrap{max-width:420px;margin:80px auto;padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:12px;}
+.login-wrap h2{margin-bottom:8px;font-size:20px;}
+.login-wrap p.sub{color:var(--muted);font-size:12px;margin-bottom:24px;}
+.login-wrap label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px;}
+.login-wrap input{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt);}
+.login-wrap button{width:100%;margin-top:22px;padding:11px;font-size:14px;}
+.accounts{margin-top:20px;padding:12px;background:#131a28;border-radius:8px;font-size:11px;color:var(--muted);line-height:1.9;}
+.accounts b{color:var(--accent);}
+.admin-layout{display:flex;flex-direction:column;height:calc(100vh - 56px);}
+.admin-user{display:flex;align-items:center;gap:12px;font-size:13px;}
+.role-chip{padding:3px 10px;border-radius:12px;background:var(--accent2);color:#fff;font-size:11px;}
+.tabs{display:flex;gap:4px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);}
+.tab{padding:8px 16px;cursor:pointer;border-radius:6px;color:var(--muted);font-size:13px;}
+.tab.active{background:var(--panel2);color:#fff;}
+.panel{flex:1;overflow:auto;padding:18px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);}
+tr:hover td{background:var(--panel2);}
+.stage{padding:2px 9px;border-radius:10px;font-size:11px;}
+.stage-unlabeled{background:#33405c;color:#c9d4ea;}
+.stage-ai_pending,.stage-initial_editing{background:#6b4e12;color:#ffd88a;}
+.stage-initial_submitted,.stage-reviewing{background:#1c4e7a;color:#9fd3ff;}
+.stage-approved{background:#1f6147;color:#a9f0ce;}
+.stage-rejected{background:#6d2b35;color:#ffb3bd;}
+.actbtns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;}
+.actbtns button{font-size:12px;}
+.actbtns button:disabled{opacity:.3;}
+.msg{font-size:12px;color:var(--green);margin-left:12px;}
+.event-row code{font-size:10px;color:var(--muted);}
+.chain-ok{color:var(--green);} .chain-bad{color:var(--red);}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span> 审阅中心 <span class="sub">角色分权 · 初审/复核 · 审核记录</span></div>
+  <div class="admin-user" id="userBox"></div>
+</header>
+
+<div id="loginView" class="login-wrap">
+  <h2>登录审阅中心</h2>
+  <p class="sub">不同角色可执行的工作流操作不同</p>
+  <label>用户名</label><input id="loginName" value="initial" autocomplete="off">
+  <label>密码</label><input id="loginPwd" type="password" value="initial123">
+  <button id="btnLogin" class="primary">登录</button>
+  <div class="accounts">
+    <b>演示账号</b><br>
+    管理员：admin / admin123（可重新打开、增删用户）<br>
+    初审人员：initial / initial123（提交初审、编辑标注）<br>
+    审核人员：reviewer / reviewer123（领取复核、通过/驳回）
+  </div>
+</div>
+
+<div id="adminView" class="admin-layout hidden">
+  <div class="tabs">
+    <div class="tab active" data-tab="queue">工作流队列</div>
+    <div class="tab" data-tab="audit">审核记录</div>
+    <div class="tab" data-tab="users">用户管理</div>
+    <a href="/settings.html" style="margin-left:auto;align-self:center;color:#9fc3ff;font-size:12px;text-decoration:none">⚙ 设置中心</a>
+    <a href="/" style="align-self:center;color:var(--muted);font-size:12px">← 返回标注工作台</a>
+  </div>
+  <div id="tabQueue" class="panel">
+    <div class="actbtns" id="actbtns"></div>
+    <div id="queueMsg" class="msg"></div>
+    <table><thead><tr>
+      <th>图片</th><th>阶段</th><th>置信度</th><th>初审员</th><th>审核员</th><th>版本</th><th>更新时间</th>
+    </tr></thead><tbody id="queueBody"></tbody></table>
+  </div>
+  <div id="tabAudit" class="panel hidden">
+    <div id="chainBox" style="margin-bottom:12px;font-size:12px"></div>
+    <table><thead><tr>
+      <th>时间</th><th>操作人</th><th>角色</th><th>动作</th><th>阶段变化</th><th>图片</th><th>版本</th><th>记录哈希</th>
+    </tr></thead><tbody id="auditBody"></tbody></table>
+  </div>
+  <div id="tabUsers" class="panel hidden">
+    <div style="display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap">
+      <input id="newUser" placeholder="用户名" style="width:140px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt)">
+      <input id="newPwd" placeholder="密码" style="width:140px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt)">
+      <select id="newRole"><option value="initial_reviewer">初审人员</option><option value="reviewer">审核人员</option><option value="admin">管理员</option></select>
+      <button id="btnAddUser">新增用户</button>
+    </div>
+    <table><thead><tr><th>用户名</th><th>角色</th><th>操作</th></tr></thead><tbody id="usersBody"></tbody></table>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/web/admin.js"></script>
+</body>
+</html>

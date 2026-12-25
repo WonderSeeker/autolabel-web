@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "image_path": "sample_09.png",
+  "image_size": [
+    640,
+    480
+  ],
+  "image_tags": [],
+  "image_tags_confirmed": false,
+  "image_tags_source": "manual",
+  "image_tags_confidence": 0.0,
+  "workflow": {},
+  "tags": [],
+  "annotations": [
+    {
+      "schema_version": 1,
+      "id": "e5e32ee7-8973-4c08-913c-5d0905ab86a9",
+      "class_name": "square",
+      "class_id": 1,
+      "bbox": [
+        0.346875,
+        0.622917,
+        0.148438,
+        0.197917
+      ],
+      "keypoints": [],
+      "polygon": null,
+      "confidence": 0.8217,
+      "confirmed": false,
+      "source": "model",
+      "model_scores": {
+        "detector": "geometric-v1",
+        "shape_score": 0.92
+      }
+    }
+  ]
+}

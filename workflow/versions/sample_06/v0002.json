@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "image_path": "sample_06.png",
+  "image_size": [
+    640,
+    480
+  ],
+  "image_tags": [],
+  "image_tags_confirmed": false,
+  "image_tags_source": "manual",
+  "image_tags_confidence": 0.0,
+  "workflow": {
+    "stage": "ai_pending",
+    "version": 1,
+    "updated_at": "2026-12-15T13:55:19"
+  },
+  "tags": [],
+  "annotations": []
+}

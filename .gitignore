@@ -1,0 +1,27 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 运行时生成，不入库 ----
+settings.json
+projects/
+exports/
+runs/
+datasets/
+*.log
+workflow/tmp_import/
+workflow/exports/
+
+# ---- 模型权重 ----
+*.pt
+*.pth
+*.onnx
+
+# ---- IDE / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

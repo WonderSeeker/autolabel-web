@@ -1,0 +1,7 @@
+# Web 版基础依赖（无 PyQt5 / pyqtgraph / torch 依赖）
+opencv-python>=4.8
+numpy>=1.24
+pyyaml>=6.0
+
+# 可选：启用 YOLO 权重自动标注与模型结构查看
+# ultralytics>=8.0

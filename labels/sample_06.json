@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "image_path": "sample_06.png",
+  "image_size": [
+    640,
+    480
+  ],
+  "image_tags": [],
+  "image_tags_confirmed": false,
+  "image_tags_source": "manual",
+  "image_tags_confidence": 0.0,
+  "workflow": {},
+  "tags": [],
+  "annotations": [
+    {
+      "schema_version": 1,
+      "id": "ddd546f8-652c-4566-adea-ea4441ecf22a",
+      "class_name": "circle",
+      "class_id": 0,
+      "bbox": [
+        0.715625,
+        0.202083,
+        0.126562,
+        0.16875
+      ],
+      "keypoints": [],
+      "polygon": null,
+      "confidence": 0.8438,
+      "confirmed": false,
+      "source": "model",
+      "model_scores": {
+        "detector": "geometric-v1",
+        "shape_score": 0.9642
+      }
+    },
+    {
+      "schema_version": 1,
+      "id": "bfc7808e-fb3b-46b6-a784-78ad4a865885",
+      "class_name": "circle",
+      "class_id": 0,
+      "bbox": [
+        0.179688,
+        0.558333,
+        0.234375,
+        0.241667
+      ],
+      "keypoints": [],
+      "polygon": null,
+      "confidence": 0.6275,
+      "confirmed": false,
+      "source": "model",
+      "model_scores": {
+        "detector": "geometric-v1",
+        "shape_score": 0.6844
+      }
+    }
+  ]
+}

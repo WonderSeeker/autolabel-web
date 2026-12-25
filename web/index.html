@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>半自动图像标注系统</title>
+<link rel="stylesheet" href="/web/style.css">
+<style>
+/* 登录遮罩 */
+.login-mask{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 35%,#1b2740 0%,#0b0f18 70%);display:flex;align-items:center;justify-content:center;}
+.login-card{width:400px;padding:38px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.login-card h1{font-size:22px;text-align:center;margin-bottom:6px;}
+.login-card .slogan{text-align:center;color:var(--muted);font-size:12px;margin-bottom:28px;}
+.login-card label{display:block;font-size:12px;color:var(--muted);margin:16px 0 6px;}
+.login-card input{width:100%;padding:11px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-size:14px;}
+.login-card button{width:100%;margin-top:24px;padding:12px;font-size:15px;}
+.role-tip{margin-top:22px;padding:12px;background:#131a28;border-radius:8px;font-size:11px;color:var(--muted);line-height:1.9;}
+.role-tip b{color:var(--accent);}
+.hidden{display:none!important;}
+/* 新建项目弹窗 */
+.modal{position:fixed;inset:0;z-index:210;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;}
+.modal-card{width:420px;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.modal-card h3{font-size:17px;margin-bottom:4px;}
+.modal-card .tip{color:var(--muted);font-size:11px;margin-bottom:18px;}
+.modal-card label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px;}
+.modal-card input{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-size:13px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;}
+.modal-error{color:#ff9aa5;font-size:12px;margin-top:10px;min-height:16px;line-height:1.7;}
+.modal-card select{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--txt);font-size:13px;}
+.modal-card .check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:10px;}
+.modal-card a{color:#4f8cff;font-size:12px;}
+/* 项目栏 */
+.projbar{display:flex;align-items:center;gap:12px;padding:8px 18px;background:#131a28;border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap;}
+.projbar label{color:var(--muted);}
+.projbar select,.projbar input[type=text]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 10px;}
+.projbar button{padding:6px 11px;font-size:12px;}
+.projbar .userchip{margin-left:auto;color:var(--muted);}
+.projbar .userchip b{color:var(--accent);}
+/* 形状说明 */
+.note-input{flex:1;min-width:180px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;}
+.selbar{height:auto;min-height:56px;flex-wrap:wrap;gap:8px;padding:8px 18px;}
+</style>
+</head>
+<body>
+<!-- 登录遮罩 -->
+<div id="loginMask" class="login-mask">
+  <div class="login-card">
+    <h1>◎ 半自动图像标注系统</h1>
+    <div class="slogan">登录后再进入工作台 · 角色决定可执行的操作</div>
+    <label>用户名</label><input id="loginName" value="initial" autocomplete="off">
+    <label>密码</label><input id="loginPwd" type="password" value="initial123">
+    <button id="btnLogin" class="primary">登 录</button>
+    <div class="role-tip">
+      <b>演示账号</b><br>
+      管理员 admin / admin123<br>
+      初审人员 initial / initial123<br>
+      审核人员 reviewer / reviewer123<br>
+      <a href="/admin.html" style="color:#4f8cff">前往审阅中心 →</a>
+    </div>
+  </div>
+</div>
+
+<!-- 新建项目弹窗 -->
+<div id="projectModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>新建项目</h3>
+    <div class="tip">项目名称不能为 demo，也不能包含 / 或 \。</div>
+    <label>项目名称</label>
+    <input id="newProjectName" placeholder="project1" autocomplete="off">
+    <label>类别（逗号分隔，留空使用默认类别）</label>
+    <input id="newProjectClasses" placeholder="circle,square,triangle" autocomplete="off">
+    <div class="modal-actions">
+      <button id="btnCancelProject">取消</button>
+      <button id="btnConfirmProject" class="primary">创建项目</button>
+    </div>
+    <div id="newProjectError" class="modal-error"></div>
+  </div>
+</div>
+
+<!-- 导入标注 -->
+<div id="importAnnModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>导入标注</h3>
+    <div class="tip">YOLO / COCO / labelme 可上传 zip 或单文件；ImageFolder 请上传包含类别子目录的 zip。</div>
+    <label>格式</label>
+    <select id="importFormat">
+      <option value="coco">COCO</option><option value="yolo">YOLO</option>
+      <option value="labelme">labelme</option><option value="imagefolder">ImageFolder（分类）</option>
+    </select>
+    <label>同名标注冲突处理</label>
+    <select id="importConflict">
+      <option value="skip">跳过已有标注</option><option value="merge">合并去重</option><option value="overwrite">覆盖已有标注</option>
+    </select>
+    <label>选择文件</label>
+    <input type="file" id="importFile" accept=".zip,.json,.txt">
+    <div class="modal-actions">
+      <button id="btnCancelImport">取消</button>
+      <button id="btnConfirmImport" class="primary">开始导入</button>
+    </div>
+    <div id="importResult" class="modal-error"></div>
+  </div>
+</div>
+
+<!-- 导出结果 -->
+<div id="exportAnnModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>导出标注结果</h3>
+    <div class="tip">导出当前项目并按设置生成压缩包，可直接下载。</div>
+    <label>格式</label>
+    <select id="exportFormat">
+      <option value="yolo">YOLO</option><option value="yolo-seg">YOLO-seg</option>
+      <option value="coco">COCO</option><option value="labelme">labelme</option>
+      <option value="imagefolder">ImageFolder</option><option value="csv">CSV</option>
+    </select>
+    <label>输出目录（相对工程根目录）</label>
+    <input id="exportDir" placeholder="exports">
+    <label class="check"><input type="checkbox" id="exportConfirmed"> 仅导出已确认标注</label>
+    <label class="check"><input type="checkbox" id="exportApproved"> 仅导出复核通过（approved）</label>
+    <label class="check"><input type="checkbox" id="exportConfidence"> 附带 confidence.csv</label>
+    <div class="modal-actions">
+      <button id="btnCancelExport">取消</button>
+      <button id="btnConfirmExport" class="primary">导出</button>
+    </div>
+    <div id="exportResult" class="modal-error"></div>
+    <a id="exportLink" class="hidden" href="#" download>下载导出包</a>
+  </div>
+</div>
+
+<!-- 导入视频帧 -->
+<div id="videoModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>导入视频帧</h3>
+    <div class="tip">从视频抽帧到当前项目 images/，抽帧参数与桌面版一致。</div>
+    <label>选择视频（可多选）</label>
+    <input type="file" id="videoFiles" accept="video/*" multiple>
+    <label>采样方式</label>
+    <select id="videoMode"><option value="interval">每 N 帧</option><option value="fps">目标 FPS</option></select>
+    <div style="display:flex;gap:12px">
+      <div style="flex:1"><label>间隔帧数</label><input id="videoInterval" type="number" value="30" min="1"></div>
+      <div style="flex:1"><label>目标 FPS</label><input id="videoFps" type="number" value="1" min="0.1" step="0.1"></div>
+    </div>
+    <label>每个视频最多帧数</label>
+    <input id="videoMax" type="number" value="500" min="1">
+    <div class="modal-actions">
+      <button id="btnCancelVideo">取消</button>
+      <button id="btnConfirmVideo" class="primary">开始抽帧</button>
+    </div>
+    <div id="videoResult" class="modal-error"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span> 半自动图像标注系统 <span class="sub">Semi-Auto Annotation</span></div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="projbar" id="projbar">
+  <label>项目</label>
+  <select id="projectSelect"></select>
+  <button id="btnNewProject">＋ 新建项目</button>
+  <label style="margin-left:10px">上传图片</label>
+  <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+  <button id="btnUpload">选择图片上传</button>
+  <button id="btnImportAnn">⇩ 导入标注</button>
+  <button id="btnExportAnn">⇧ 导出结果</button>
+  <button id="btnImportVideo">🎞 导入视频帧</button>
+  <a href="/settings.html" class="settings-link" title="模型、自动标注、训练、导出与账号设置">⚙ 设置中心</a>
+  <div class="userchip" id="userChip"></div>
+  <button id="btnLogout">退出登录</button>
+</div>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="side-head">图像列表 <span id="imgCount" class="badge">0</span></div>
+    <div class="filters">
+      <button class="fbtn active" data-filter="all">全部</button>
+      <button class="fbtn" data-filter="pending">待确认</button>
+      <button class="fbtn" data-filter="done">已完成</button>
+      <select id="sortSelect" class="sort-select" title="低置信度图像排在后面，便于优先复核高置信度结果">
+        <option value="name">按名称</option>
+        <option value="confidence">按置信度（低→后）</option>
+      </select>
+    </div>
+    <div id="imageList" class="image-list"></div>
+  </aside>
+
+  <section class="workspace">
+    <div class="toolbar">
+      <div class="tool-group">
+        <label>类别</label>
+        <select id="classSelect"></select>
+      </div>
+      <div class="tool-group">
+        <label>置信度阈值 <b id="confVal">0.50</b></label>
+        <input type="range" id="confRange" min="0.1" max="0.95" step="0.05" value="0.5">
+      </div>
+      <div class="tool-group">
+        <label>IoU 阈值 <b id="iouVal">0.45</b></label>
+        <input type="range" id="iouRange" min="0.1" max="0.9" step="0.05" value="0.45">
+      </div>
+      <div class="tool-group actions">
+        <button id="btnAuto" class="primary">⚡ 自动标注本图</button>
+        <button id="btnAutoAll">批量自动标注</button>
+        <button id="btnNew">＋ 手动画框</button>
+        <button id="btnConfirmAll">✓ 全部确认</button>
+        <button id="btnHighConfirm" title="将置信度达到阈值的待确认框直接确认并写入审核日志（需初审员/管理员且图片处于初审中）">✓ 高置信直确</button>
+        <button id="btnSave" class="save">💾 保存</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">提示：拖拽绘制新框；单击框选中，拖动框可移动，拖动四角/四边控制点可缩放；底部可修改类别与形状说明。</div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="canvas"></canvas>
+      <div id="emptyTip" class="empty-tip">请从左侧选择一张图像</div>
+    </div>
+    <div class="selbar" id="selbar">
+      <span id="selInfo">未选中标注</span>
+      <label style="color:var(--muted)">形状说明</label>
+      <input id="noteInput" class="note-input" placeholder="选中标注后可填写说明，如：圆形-红色-左上">
+      <div class="sel-actions">
+        <button id="btnConfirmSel">✓ 确认选中</button>
+        <button id="btnDelSel" class="danger">🗑 删除选中</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script src="/web/app.js"></script>
+</body>
+</html>

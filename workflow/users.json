@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "name": "admin",
+      "role": "admin",
+      "salt": "00ec1cec3afadbf5e7b1bd85754f3281",
+      "password_hash": "2827e1cddec61c2956b5c2093fe16e648d7351e9dde987284a58acd8bf725247"
+    },
+    {
+      "name": "initial",
+      "role": "initial_reviewer",
+      "salt": "7eb93e36ee5d563d78644d2934d30993",
+      "password_hash": "883019fccbe3459178097151ec720d2b0c9c9be3800465d82b1072723e6064ea"
+    },
+    {
+      "name": "reviewer",
+      "role": "reviewer",
+      "salt": "9d33f8a5592ed49ae070711f110feb75",
+      "password_hash": "2ea7f92f64fcde1581e275fe8fda157ec6a89daf4b3918484ef2fca829e7c2b0"
+    }
+  ]
+}

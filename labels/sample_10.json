@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "image_path": "sample_10.png",
+  "image_size": [
+    640,
+    480
+  ],
+  "image_tags": [],
+  "image_tags_confirmed": false,
+  "image_tags_source": "manual",
+  "image_tags_confidence": 0.0,
+  "workflow": {},
+  "tags": [],
+  "annotations": [
+    {
+      "schema_version": 1,
+      "id": "4c04b6d1-d5d6-40d9-9b33-a359a1c40ca4",
+      "class_name": "circle",
+      "class_id": 0,
+      "bbox": [
+        0.651563,
+        0.197917,
+        0.179688,
+        0.239583
+      ],
+      "keypoints": [],
+      "polygon": null,
+      "confidence": 0.8664,
+      "confirmed": false,
+      "source": "model",
+      "model_scores": {
+        "detector": "geometric-v1",
+        "shape_score": 0.9619
+      }
+    }
+  ]
+}

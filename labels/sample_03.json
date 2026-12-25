@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "image_path": "sample_03.png",
+  "image_size": [
+    640,
+    480
+  ],
+  "image_tags": [],
+  "image_tags_confirmed": false,
+  "image_tags_source": "manual",
+  "image_tags_confidence": 0.0,
+  "workflow": {},
+  "tags": [],
+  "annotations": [
+    {
+      "schema_version": 1,
+      "id": "3d42716b-643b-4450-8b85-a4c042d379d0",
+      "class_name": "triangle",
+      "class_id": 2,
+      "bbox": [
+        0.351562,
+        0.310417,
+        0.110937,
+        0.147917
+      ],
+      "keypoints": [],
+      "polygon": null,
+      "confidence": 0.7764,
+      "confirmed": false,
+      "source": "model",
+      "model_scores": {
+        "detector": "geometric-v1",
+        "shape_score": 0.9
+      }
+    }
+  ]
+}

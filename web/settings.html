@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设置中心 · 桌面版功能移植</title>
+<link rel="stylesheet" href="/web/style.css">
+<style>
+.set-layout{display:flex;height:calc(100vh - 56px);}
+.set-nav{width:190px;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px;flex-shrink:0;}
+.set-nav .n{padding:10px 12px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:4px;}
+.set-nav .n.active{background:var(--panel2);color:#fff;border-left:3px solid var(--accent);}
+.set-main{flex:1;overflow:auto;padding:24px 32px;}
+.sec{max-width:860px;}
+.sec h2{font-size:19px;margin-bottom:6px;}
+.sec .desc{color:var(--muted);font-size:12px;margin-bottom:22px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+.card h3{font-size:14px;margin-bottom:14px;color:var(--accent);}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+.row label{min-width:130px;font-size:12px;color:var(--muted);}
+.row input,.row select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:7px 10px;font-size:12px;}
+.row input[type=number]{width:100px;}
+.row input[type=text]{width:200px;}
+button{padding:7px 13px;font-size:12px;}
+button.primary{background:var(--accent2);}
+button.danger{border-color:#7a3742;color:#ff9aa5;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);}
+th{color:var(--muted);}
+.cur{color:var(--green);font-weight:600;}
+.savebar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0;display:flex;gap:10px;align-items:center;}
+.hidden{display:none!important;}
+.code{font-family:Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◎</span> 设置中心 <span class="sub">桌面版全部设置 → Web</span></div>
+  <div style="display:flex;gap:14px;align-items:center;font-size:12px;color:var(--muted)">
+    <a href="/" style="color:#4f8cff;text-decoration:none">← 标注工作台</a>
+    <a href="/admin.html" style="color:#4f8cff;text-decoration:none">审阅中心</a>
+    <span id="userChip"></span>
+  </div>
+</header>
+<div class="set-layout">
+  <nav class="set-nav" id="nav">
+    <div class="n active" data-sec="models">🤖 模型管理</div>
+    <div class="n" data-sec="autolabel">⚡ 自动标注</div>
+    <div class="n" data-sec="training">🏋 训练配置</div>
+    <div class="n" data-sec="auth">🔐 鉴权设置</div>
+    <div class="n" data-sec="export">📤 导出设置</div>
+    <div class="n" data-sec="project">📁 项目配置</div>
+    <div class="n" data-sec="general">🧩 常规偏好</div>
+  </nav>
+  <main class="set-main">
+    <!-- 模型管理 -->
+    <section class="sec" id="sec-models">
+      <h2>模型管理</h2><div class="desc">对应桌面版"模型面板"：导入 / 加载 / 删除 / 重命名 / 查看结构 / 融合。当前模型会用于自动标注。</div>
+      <div class="card">
+        <h3>已注册模型</h3>
+        <table><thead><tr><th>名称</th><th>任务</th><th>格式</th><th>路径</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="modelList"></tbody></table>
+        <div class="row" style="margin-top:14px">
+          <input type="text" id="modelName" placeholder="模型名称">
+          <input type="text" id="modelPath" placeholder="权重路径(相对工程)">
+          <select id="modelTask"><option value="detect">detect</option><option value="classify">classify</option><option value="pose">pose</option><option value="segment">segment</option></select>
+          <button id="btnAddModel">注册模型</button>
+        </div>
+        <div class="row">
+          <input type="file" id="modelFile" accept=".pt,.onnx" class="hidden">
+          <button id="btnUploadModel">上传权重文件(.pt/.onnx)</button>
+          <span class="code" id="modelUploadTip">上传后可在 models/ 目录使用</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>模型结构查看（辅助设置 freeze）</h3>
+        <div class="row"><select id="structureModel"></select><button id="btnInspect">查看结构</button></div>
+        <div id="structureOut" class="code" style="max-height:300px;overflow:auto"></div>
+      </div>
+    </section>
+
+    <!-- 自动标注 -->
+    <section class="sec hidden" id="sec-autolabel">
+      <h2>自动标注参数</h2><div class="desc">对应桌面版"模型面板 → 自动标注设置"。作为标注页阈值的默认值。</div>
+      <div class="card">
+        <div class="row"><label>置信度阈值 conf</label><input type="number" id="alConf" step="0.05" min="0" max="1"></div>
+        <div class="row"><label>IoU 阈值</label><input type="number" id="alIou" step="0.05" min="0" max="1"></div>
+        <div class="row"><label>重叠去重 IoU</label><input type="number" id="alOverlap" step="0.05" min="0" max="1"></div>
+        <div class="row"><label>类别匹配模式</label><select id="alMatch"><option value="class_id">class_id</option><option value="class_name">class_name</option></select></div>
+        <div class="row"><label>高置信确认阈值</label><input type="number" id="hiConf" step="0.05" min="0" max="1"></div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="autolabel">保存自动标注设置</button></div>
+    </section>
+
+    <!-- 训练配置 -->
+    <section class="sec hidden" id="sec-training">
+      <h2>训练配置</h2><div class="desc">对应桌面版"训练面板"。参数以 JSON 保存；实际训练仍用桌面版 GUI（Web 端提供配置与模板管理）。</div>
+      <div class="card">
+        <div class="row"><label>任务类型</label><select id="trTask"><option>detect</option><option>classify</option><option>pose</option><option>segment</option></select>
+          <label>底模</label><input type="text" id="trBase"></div>
+        <div class="row"><label>设备 device</label><select id="trDevice"><option>cpu</option><option>0</option><option>0,1</option></select>
+          <label>预设</label><input type="text" id="trPreset"></div>
+        <div class="row"><label>epochs</label><input type="number" id="trEpochs">
+          <label>batch</label><input type="number" id="trBatch">
+          <label>imgsz</label><input type="number" id="trImgsz"></div>
+        <div class="row"><label>学习率 lr0</label><input type="number" id="trLr" step="0.001">
+          <label>优化器</label><input type="text" id="trOpt">
+          <label>freeze</label><input type="number" id="trFreeze"></div>
+        <h3 style="margin-top:18px">数据增强</h3>
+        <div id="augRows"></div>
+      </div>
+      <div class="card">
+        <h3>高级训练参数（与桌面版 TrainConfig 同名）</h3>
+        <div class="desc">下列之外的全部超参、增强开关、pose 权重、续训与数据切分参数以 JSON 编辑；保存时会与上方基础参数合并。</div>
+        <textarea id="trAdvanced" rows="9" style="width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:10px;font:12px Consolas,monospace"></textarea>
+      </div>
+      <div class="card">
+        <h3>训练模板</h3>
+        <table><thead><tr><th>名称</th><th>任务</th><th>参数</th><th>操作</th></tr></thead><tbody id="tplList"></tbody></table>
+        <div class="row" style="margin-top:14px">
+          <input type="text" id="tplName" placeholder="模板名称">
+          <select id="tplTask"><option>detect</option><option>classify</option><option>pose</option><option>segment</option></select>
+          <input type="text" id="tplParams" style="width:320px" placeholder='{"epochs":100,"batch":16}'>
+          <button id="btnTplSave">保存模板</button>
+        </div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="training">保存训练配置</button></div>
+    </section>
+
+    <!-- 鉴权设置 -->
+    <section class="sec hidden" id="sec-auth">
+      <h2>鉴权设置</h2><div class="desc">对应桌面版"系统 → 鉴权设置"。Web 端当前使用内置账号体系；此处配置与桌面版保持一致。</div>
+      <div class="card">
+        <div class="row"><label>鉴权模式</label><select id="authMode"><option value="local">local(本机)</option><option value="server">server(中心服务)</option></select></div>
+        <div class="row"><label>中心服务地址</label><input type="text" id="authUrl"></div>
+        <div class="code">说明：Web 端登录由 app/auth.py 处理（PBKDF2 加盐 + 内存 token），与桌面版 auth_server.py 设计一致。</div>
+      </div>
+      <div class="card">
+        <h3>修改密码（对应桌面版"系统 → 修改密码"）</h3>
+        <div class="row"><label>原密码</label><input type="password" id="pwdOld"></div>
+        <div class="row"><label>新密码</label><input type="password" id="pwdNew"></div>
+        <div class="row"><button id="btnChangePwd">修改密码</button>
+          <span class="code">修改成功后当前登录会失效，需要重新登录。</span></div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="auth">保存鉴权设置</button></div>
+    </section>
+
+    <!-- 导出设置 -->
+    <section class="sec hidden" id="sec-export">
+      <h2>导出设置</h2><div class="desc">对应桌面版"文件 → 导出"对话框：格式、输出目录、仅已确认、仅 approved、导出置信度。</div>
+      <div class="card">
+        <div class="row"><label>导出格式</label><select id="expFormat"><option>yolo</option><option>yolo-seg</option><option>coco</option><option>labelme</option><option>imagefolder</option><option>csv</option></select>
+          <label>输出目录</label><input type="text" id="expDir"></div>
+        <div class="row"><label><input type="checkbox" id="expConfirmed"> 仅导出已确认标注</label></div>
+        <div class="row"><label><input type="checkbox" id="expApproved"> 仅导出复核通过(approved)</label></div>
+        <div class="row"><label><input type="checkbox" id="expConf"> 导出置信度(附 confidence.csv)</label></div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="export">保存导出设置</button></div>
+    </section>
+
+    <!-- 项目配置 -->
+    <section class="sec hidden" id="sec-project">
+      <h2>项目配置</h2><div class="desc">对应桌面版"新建项目/类别管理/Tag 管理"：任务类型、类别注册表、颜色、tag、图片目录与自动登记。</div>
+      <div class="card">
+        <div class="row"><label>任务类型</label><select id="prTask"><option>detect</option><option>classify</option><option>pose</option><option>segment</option></select>
+          <label>图片目录</label><input type="text" id="prImageDir"></div>
+        <div class="row"><label>类别(逗号分隔)</label><input type="text" id="prClasses" style="width:360px"></div>
+        <div class="row"><label>标签(tag)</label><input type="text" id="prTags" style="width:360px" placeholder="tag1,tag2"></div>
+        <div class="row"><label>类别颜色(JSON)</label><input type="text" id="prColors" style="width:360px" placeholder='{"circle":"#ff0000"}'></div>
+        <div class="row"><label><input type="checkbox" id="prAutoClasses"> 自动登记模型新类别</label></div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="project">保存项目配置</button>
+        <button id="btnResetSettings" class="danger">恢复全部默认设置</button></div>
+    </section>
+
+    <!-- 常规偏好 -->
+    <section class="sec hidden" id="sec-general">
+      <h2>常规偏好</h2><div class="desc">对应桌面版 AppConfig：置信度排序策略、LocateAnything 开关、分类视图、布局状态与脚本清单。浏览器端只保存配置，不执行脚本。</div>
+      <div class="card">
+        <div class="row"><label><input type="checkbox" id="genLocate"> 启用 LocateAnything 文本标注后端</label></div>
+        <div class="row"><label>检测/姿态排序</label><select id="genDetectSort"><option>filename</option><option>confidence</option></select>
+          <label>多模型分数策略</label><select id="genScore"><option>min</option><option>mean</option></select></div>
+        <div class="row"><label>分类网格密度</label><input type="number" id="genGridDensity">
+          <label>分类预览宽度</label><input type="number" id="genPreviewWidth">
+          <label><input type="checkbox" id="genPreviewVisible"> 显示预览</label></div>
+        <div class="row"><label>分类排序</label><select id="genClassSort"><option>filename</option><option>class</option><option>confidence</option></select></div>
+        <div class="row"><label>最近项目(逗号分隔)</label><input type="text" id="genRecent" style="width:360px"></div>
+      </div>
+      <div class="card">
+        <h3>布局与脚本配置（JSON）</h3>
+        <div class="row"><label>窗口位置/尺寸</label><textarea id="genGeometry" rows="2" style="flex:1"></textarea></div>
+        <div class="row"><label>标注面板分隔</label><textarea id="genSplitter" rows="2" style="flex:1"></textarea></div>
+        <div class="row"><label>面板折叠状态</label><textarea id="genCollapsed" rows="2" style="flex:1"></textarea></div>
+        <div class="row"><label>脚本清单</label><textarea id="genScripts" rows="4" style="flex:1"></textarea></div>
+      </div>
+      <div class="savebar"><button class="primary" data-save="general">保存常规偏好</button></div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/web/settings.js"></script>
+</body>
+</html>
